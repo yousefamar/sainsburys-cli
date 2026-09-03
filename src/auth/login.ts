@@ -95,7 +95,17 @@ export async function performLogin(opts: LoginOptions): Promise<Session> {
       log("persistent context is already authenticated — skipping login form");
     } else {
       log("waiting for hydra login form");
-      await page.waitForURL(/account\.sainsburys\.co\.uk\/gol\/login/, { timeout: 30_000 });
+      try {
+        await page.waitForURL(/account\.sainsburys\.co\.uk\/(login-ui\/)?gol\/login/, { timeout: 30_000 });
+      } catch (err) {
+        const snap = `/tmp/sainsburys-login-noform-${Date.now()}.png`;
+        await page.screenshot({ path: snap, fullPage: true }).catch(() => {});
+        const title = await page.title().catch(() => "?");
+        throw new Error(
+          `login form never appeared. url=${page.url()} title=${JSON.stringify(title)} screenshot=${snap}`,
+          { cause: err },
+        );
+      }
 
       await dismissCookieBanner(page, log);
 
@@ -201,7 +211,7 @@ async function waitForLoggedIn(
   submittedAt: number,
 ): Promise<void> {
   const goluiRe = /www\.sainsburys\.co\.uk\/gol-ui\//;
-  const mfaRe = /account\.sainsburys\.co\.uk\/gol\/login\/mfa/;
+  const mfaRe = /account\.sainsburys\.co\.uk\/(login-ui\/)?gol\/login\/mfa/;
 
   try {
     await page.waitForURL((url) => goluiRe.test(url.toString()) || mfaRe.test(url.toString()), {
