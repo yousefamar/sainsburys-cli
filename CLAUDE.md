@@ -17,7 +17,7 @@ Run `npm install` (auto-installs Chromium for Playwright via postinstall), set `
 Three layers, in dependency order:
 
 1. **`src/auth/`** — Playwright drives the OAuth2/PKCE dance against ORY Hydra. After login it intercepts an outgoing `/groceries-api/` request to capture the `wcauthtoken` HMAC, harvests cookies via `context.cookies()`, and persists everything to `~/.config/sainsburys/session.json` (chmod 600).
-2. **`src/client/http.ts`** — `GroceriesClient` wraps `fetch`, attaches the SPA's full header set (UA, sec-ch-ua, origin, referer, `enabled-feature-flags`, cookie jar, `wcauthtoken`). On 401/403 it invokes the configured `reauth` callback **once** and retries.
+2. **`src/client/http.ts`** — `GroceriesClient` wraps `fetch`, attaches the SPA's full header set (UA, sec-ch-ua, origin, referer, `enabled-feature-flags`, cookie jar, `wcauthtoken`). On 401/403 it invokes the configured `reauth` callback **once** and retries. `createClient` also calls `ensureLoggedIn` (`src/api/customer.ts`) before every command: an expired session answers some reads as a guest with HTTP 200, so it has to be detected rather than waited for.
 3. **`src/api/`** — typed wrappers for basket / order / product / customer endpoints. Pure functions taking a `GroceriesClient`.
 
 `src/cli/` uses `commander` with nested subcommands (`auth`, `basket`, `order`, `product`, `customer`). Global flags: `--json` (structured output), `-v` (stderr progress), `--store <N>`. Exit codes: 0 ok, 1 generic, 2 AuthError, 3 ApiError, 4 no session.

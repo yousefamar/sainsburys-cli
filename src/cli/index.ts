@@ -16,7 +16,7 @@ program
     [
       "Agent-friendly CLI for Sainsbury's Groceries Online.",
       "",
-      "Auth: run `sainsburys auth login` once. Sessions are auto-refreshed on 401/403.",
+      "Auth: run `sainsburys auth login` once. Sessions are auto-refreshed on 401/403 or when answering as a guest.",
       "Output: pass --json on any command for structured output. Default is human-readable.",
       "Stores: --store overrides the store number; otherwise pulled from the session.",
       "",

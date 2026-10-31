@@ -59,6 +59,12 @@ export class GroceriesClient {
     this.session = session;
   }
 
+  /** Refresh the session via `reauth`, for a rejection the server didn't signal with 401/403. */
+  async reauthenticate(reason: string): Promise<void> {
+    if (!this.reauth) throw new AuthError(401, reason);
+    this.session = await this.reauth();
+  }
+
   async request<T = unknown>(path: string, opts: HttpOptions = {}): Promise<T> {
     return this.requestInternal<T>(path, opts, false);
   }

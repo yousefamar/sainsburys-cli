@@ -1,10 +1,11 @@
+import { ensureLoggedIn } from "../api/customer.js";
 import { performLogin } from "../auth/login.js";
 import { loadSession, saveSession, type Session } from "../auth/session.js";
 import { loadConfig } from "../config.js";
 import { GroceriesClient } from "./http.js";
 
 export interface CreateClientOptions {
-  /** If true, auto-relogin on 401/403. Default true. */
+  /** If true, auto-relogin on 401/403 or a guest session. Default true. */
   autoReauth?: boolean;
   /** Use this session instead of loading from disk. */
   session?: Session;
@@ -34,6 +35,8 @@ export async function createClient(opts: CreateClientOptions = {}): Promise<Groc
             return fresh;
           },
   });
+
+  await ensureLoggedIn(client, (msg) => process.stderr.write(`warning: ${msg}\n`));
 
   return client;
 }

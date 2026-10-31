@@ -166,6 +166,8 @@ Now grounded in observation:
 - `referer` and `origin: https://www.sainsburys.co.uk` — Akamai checks origin on writes.
 - `enabled-feature-flags` — large feature-flag manifest. SPA always sends; behaviour without it not yet probed.
 
+**Expired sessions don't always 401.** Probed 2026-10-31 on a 3.7-day-old session: `order/status` and `basket` answer 401, but `customer/profile` is 200 with `user_id: "-1002"` / `is_registered: false`, `order` is 200 with `orders: []`, `order/{id}` is 404 `ORDER_NOT_FOUND`, and `slot/reservation` is 200 with `reservation_type: "none"`. `createClient` therefore checks the profile before every command (`ensureLoggedIn`).
+
 **Correction (verified live 2026-05-17)**: the SPA also sends `Authorization: Bearer <Hydra-JWT>` on essentially every `/groceries-api/` call. Reads (`GET /basket`, `GET /customer/profile`, `GET /order/status`, etc.) happen to work without it because the WCS cookie + `wcauthtoken` alone is sufficient. **Writes (POST/PUT to `/basket/item`, `/order/{id}/amend`, `/checkout/...`) return 401 without the Bearer header.** The JWT is the same Hydra access token (~1h TTL, `sub` = identity UUID) — captured during Playwright login alongside `wcauthtoken`. When it expires, the SPA refreshes silently — we just re-run Playwright.
 
 No `X-CSRF-Token`, no `X-Requested-With`. Auth on writes = `Cookie` + `wcauthtoken` + `Authorization: Bearer <JWT>`.

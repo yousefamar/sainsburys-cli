@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { performLogin } from "../../auth/login.js";
 import { clearSession, loadSession } from "../../auth/session.js";
+import { AuthError } from "../../client/http.js";
 import { loadConfig, loadConfigPartial } from "../../config.js";
 import { printData, printText, printError, exitCodeFor } from "../output.js";
 
@@ -26,6 +27,9 @@ export function authCommand(): Command {
           persist: opts.persist,
           log: verbose,
         });
+        if (!(Number(session.userId) > 0)) {
+          throw new AuthError(401, `login captured a guest session (user_id ${session.userId})`);
+        }
         printData(
           { format },
           {

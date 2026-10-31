@@ -20,7 +20,7 @@ cp .env.example ~/.config/sainsburys/.env
 sainsburys auth login
 ```
 
-Sessions persist to `~/.config/sainsburys/session.json` (chmod 600) and are refreshed automatically on 401. If your account has SMS MFA, either enter the code on stdin when prompted, or configure `SAINSBURYS_MFA_CHAT_ROOM_ID` to auto-read codes from a Matrix/Beeper SMS bridge.
+Sessions persist to `~/.config/sainsburys/session.json` (chmod 600) and are refreshed automatically on 401, or when the API answers as a guest. If your account has SMS MFA, either enter the code on stdin when prompted, or configure `SAINSBURYS_MFA_CHAT_ROOM_ID` to auto-read codes from a Matrix/Beeper SMS bridge.
 
 ## Usage
 
