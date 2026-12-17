@@ -41,7 +41,7 @@ Critical endpoints (full details in `API_NOTES.md`):
 Resolved in the second HAR: cookies, basket delete (= PUT qty 0), keyword search (= `/product/v1/product?filter[keyword]=`).
 
 Still uncaptured / not wired up:
-- **Slot booking** POST — out of scope for now.
+- **Click & Collect** (2026-12-17): store search + slot list captured and wired (`slot stores`, `slot list --collect <uid>`, see API_NOTES §3.4). Booking reuses the delivery reservation POST and checkout reuses the SPA flow; neither has been exercised live for collection yet.
 - **Favourites add/remove** — out of scope for now.
 - **Checkout flow** to finalise an amendment — `/checkout/v2/checkout/start`, `payment/start`, `payment/process` are documented in `API_NOTES.md` but not exposed via the CLI yet. `order amend <id>` flips into amend mode but the user must finalise via the website (or we extend the CLI).
 

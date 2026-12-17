@@ -122,6 +122,13 @@ export interface SlotReservation {
     reservation_id: string;
   };
   delivery_address?: unknown;
+  /** Set when reservation_type is click & collect (field name from the SPA bundle, 2026-12-17). */
+  click_and_collect_location?: {
+    location_uid?: string;
+    name?: string;
+    postcode?: string;
+    [key: string]: unknown;
+  };
 }
 
 export interface CustomerProfile {

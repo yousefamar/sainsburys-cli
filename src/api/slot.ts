@@ -35,19 +35,30 @@ export interface ListSlotsArgs {
   storeIdentifier: string;
   /** Product SKUs in current basket — gates availability per-line. */
   productUids: string[];
-  /** "DELIVERY" or "COLLECTION". */
-  slotType?: "DELIVERY" | "COLLECTION";
   /**
-   * delivery_type array. The SPA sends ["saver_slot","1hour"], but for delivery-pass
-   * subscribers saver_slot is irrelevant (4-hour window) — default to ["1hour"] here.
-   * Pass ["saver_slot","1hour"] explicitly if you want both.
+   * "DELIVERY" or "CLICK_AND_COLLECT" (the SPA's wire value; "COLLECTION" is accepted as
+   * an alias). Collection also needs `locationUid` and must not send `delivery_type`:
+   * the BFF answers 400 otherwise (verified live 2026-12-17).
+   */
+  slotType?: "DELIVERY" | "CLICK_AND_COLLECT" | "COLLECTION";
+  /** Collection point from searchCollectionLocations(); required for CLICK_AND_COLLECT. */
+  locationUid?: string;
+  /**
+   * delivery_type array, delivery only. The SPA sends ["saver_slot","1hour"], but for
+   * delivery-pass subscribers saver_slot is irrelevant (4-hour window), so default to
+   * ["1hour"] here. Pass ["saver_slot","1hour"] explicitly if you want both.
    */
   deliveryType?: string[];
   isSlotLocked?: boolean;
 }
 
+export function isCollection(slotType: string | undefined): boolean {
+  const t = (slotType ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  return t === "COLLECTION" || t === "CLICKANDCOLLECT" || t === "CNC";
+}
+
 /**
- * List available delivery slots. POSTs the current basket SKUs because per-product
+ * List available delivery or Click & Collect slots. POSTs the current basket SKUs because per-product
  * availability is part of the response (some items only ship on certain days).
  */
 export async function listSlots(
@@ -57,19 +68,32 @@ export async function listSlots(
   // This is a POST-shaped GET — the product_uids list is too long for query params,
   // so the SPA POSTs the body but signals semantic GET with X-HTTP-Method-Override.
   // Without that header the BFF returns 400 HUMAN_VERIFICATION_FAILED.
+  const collection = isCollection(args.slotType);
+  if (collection && !args.locationUid) {
+    throw new Error("collection slots need a locationUid (see searchCollectionLocations)");
+  }
   return client.request<SlotsListResponse>(
     "/groceries-api/gol-services/slot/v2/slots",
     {
       method: "POST",
       headers: { "x-http-method-override": "GET" },
-      body: {
-        week_number: args.weekNumber ?? 1,
-        slot_type: args.slotType ?? "DELIVERY",
-        product_uids: args.productUids,
-        is_slot_locked: args.isSlotLocked ?? false,
-        store_identifier: args.storeIdentifier,
-        delivery_type: args.deliveryType ?? ["1hour"],
-      },
+      body: collection
+        ? {
+            week_number: args.weekNumber ?? 1,
+            slot_type: "CLICK_AND_COLLECT",
+            product_uids: args.productUids,
+            is_slot_locked: args.isSlotLocked ?? false,
+            store_identifier: args.storeIdentifier,
+            location_uid: args.locationUid,
+          }
+        : {
+            week_number: args.weekNumber ?? 1,
+            slot_type: "DELIVERY",
+            product_uids: args.productUids,
+            is_slot_locked: args.isSlotLocked ?? false,
+            store_identifier: args.storeIdentifier,
+            delivery_type: args.deliveryType ?? ["1hour"],
+          },
     },
   );
 }
@@ -78,7 +102,10 @@ export interface BookSlotArgs {
   bookingKey: string;
   /** ISO datetime of the new slot's start time. */
   newSlotDate: string;
-  /** Store number ("2168"). */
+  /**
+   * Store number ("2168"): the `store_identifier` the slot list answered with. For
+   * collection that is the location's `store_number`, not the delivery store.
+   */
   newStoreNumber: string;
   changesConfirmed?: boolean;
 }

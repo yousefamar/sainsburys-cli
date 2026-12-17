@@ -2,7 +2,7 @@
 
 Agent-friendly CLI for Sainsbury's Groceries Online (GOL). Sainsbury's has no official API — this tool drives the same reverse-engineered endpoints the web SPA uses, with a real (Playwright) browser handling login and checkout.
 
-Build baskets, amend live orders, book delivery slots, apply coupons, and place orders — all scriptable, all with `--json` output and stable exit codes, so an AI agent (or a cron job) can do your weekly shop.
+Build baskets, amend live orders, book delivery and Click & Collect slots, apply coupons, and place orders — all scriptable, all with `--json` output and stable exit codes, so an AI agent (or a cron job) can do your weekly shop.
 
 ## Install
 
@@ -33,6 +33,9 @@ sainsburys order list
 sainsburys order amend <orderId>          # flip a placed order into amend mode
 sainsburys slot list --week 2
 sainsburys slot book <booking-key> 2026-01-06T11:00:00Z
+sainsburys slot stores                      # Click & Collect points near you
+sainsburys slot list --collect 123 --json    # collection slots at location 123
+sainsburys --store 2168 slot book <booking-key> 2026-12-18T10:00:00Z
 sainsburys checkout --yes --headless      # place the order (drives the SPA)
 ```
 

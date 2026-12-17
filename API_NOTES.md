@@ -513,7 +513,23 @@ Returns ~39 slots per day, ~7 days per week. Response shape (verified live 2026-
   "postcode": "AB1 2CD", "address_nickname": "Home", "store_identifier": "2168"
 }
 ```
-Empty `product_uids` is rejected — for a flow with no active basket, fall back to the active order's items.
+Empty `product_uids` is accepted: the SPA itself sends `[]` from the slot pages (re-verified live 2026-12-17; the May note that it was rejected no longer holds). `store_identifier` is advisory: sending the generic `2168` or the real home store both answered with the home store.
+
+**Click & Collect** (captured live from `/gol-ui/click-and-collect/book`, 2026-12-17):
+
+1. Collection points: `GET /location/v1/location/click-and-collect?postcode=AB1%202CD&page_number=1&page_size=10` →
+   `{ controls: { total_record_count, page: { active, last, size } }, locations: [{ location_uid: "123", name: "Example Store", store_number: "2168", postcode, address1, address2, city, distance: 4.2, is_available: true }] }`, closest first. Several locations can share one `store_number` (two neighbouring stores share `2168`). The SPA takes the postcode from the reservation (`GET /slot/v1/slot/reservation` → `postcode`).
+2. Slots: same `POST /slot/v2/slots` (same override header) with
+   ```json
+   { "week_number": 1, "slot_type": "CLICK_AND_COLLECT", "product_uids": [], "is_slot_locked": false,
+     "store_identifier": "2168", "location_uid": "123" }
+   ```
+   No `delivery_type` (sending it is harmless). Slots are 1-hour, price £0 or £0.50, `flexi_stores: ["2168C"]`.
+   - `slot_type: "COLLECTION"` → **HTTP 400** (that was the CLI's original bug).
+   - `CLICK_AND_COLLECT` **without `location_uid` silently returns DELIVERY slots** (175 slots, £4.50, `flexi_stores: ["2168","2169"]`). Never send one without the other.
+3. Booking: the SPA calls the same `POST /slot/v1/slot/reservation` with the same body; `new_store_number` = the slot list's `store_identifier` (the SPA's `slotListStoreId`). The location travels inside `booking_key`. Not yet exercised live from the CLI.
+4. A collection reservation carries `click_and_collect_location: { location_uid, name, … }` (SPA mapping in `app.*.js`).
+5. Checkout is the normal SPA flow from `/gol-ui/trolley`; `src/checkout/finalise.ts` drives that page flow, so it has no delivery-only step. Not yet exercised live for collection.
 
 **Booking / changing a slot** — `POST /slot/v1/slot/reservation`. Body:
 ```json
