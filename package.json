@@ -1,9 +1,15 @@
 {
   "name": "sainsburys-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Agent-friendly CLI for Sainsbury's Groceries Online — baskets, orders, slots, checkout",
-  "keywords": ["sainsburys", "groceries", "cli", "agent", "automation"],
+  "keywords": [
+    "sainsburys",
+    "groceries",
+    "cli",
+    "agent",
+    "automation"
+  ],
   "author": "Yousef Amar",
   "license": "MIT",
   "repository": {
@@ -15,7 +21,12 @@
   "bin": {
     "sainsburys": "./dist/cli/index.js"
   },
-  "files": ["dist", "README.md", "LICENSE", ".env.example"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    ".env.example"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/cli/index.ts",
